@@ -1,52 +1,207 @@
-<!doctype html>
-<html>
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-	<title>Magic Blue</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Park Sculpture AR Guide</title>
 
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<!-- Origin Trial Token, feature = Web Bluetooth, origin = https://urish.github.io, expires = 2017-01-24 -->
-	<meta http-equiv="origin-trial" data-feature="Web Bluetooth" data-expires="2017-01-24" content="AkHwGzaZWjkkErTNEgXn3R3rT8pTJzgFXwVYVP1gkWIbxTchTkCjbj3pKaMbDXe8oDvq3pgvZ6N2UcSfgX0TvwsAAABaeyJvcmlnaW4iOiAiaHR0cHM6Ly91cmlzaC5naXRodWIuaW86NDQzIiwgImZlYXR1cmUiOiAiV2ViQmx1ZXRvb3RoIiwgImV4cGlyeSI6IDE0ODUyNzA5Njh9">
+  <!-- Import Map for Three.js and MindAR (No build tools required) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+      "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+    }
+  }
+  </script>
 
-	<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
-	<link rel="stylesheet" href="https://code.getmdl.io/1.1.3/material.indigo-pink.min.css">
-	<link rel="stylesheet" href="styles.css" />
-	<link rel="manifest" href="manifest.json" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #000; }
 
-	<script defer src="https://code.getmdl.io/1.1.3/material.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5"></script>
+    /* Fullscreen AR Container */
+    #ar-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
+    /* Top Status HUD */
+    #hud-top {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.78); color: #fff; backdrop-filter: blur(8px);
+      padding: 10px 14px; border-radius: 999px; font-size: 14px; font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    #fallback-btn {
+      background: #ffffff; color: #0f172a; border: none; padding: 10px 14px;
+      border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Bottom Info Card (Customize with Figma styling!) */
+    #info-card {
+      position: fixed; left: 16px; right: 16px; bottom: 20px; z-index: 20;
+      background: rgba(255, 255, 255, 0.96); color: #0f172a;
+      border-radius: 20px; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      transform: translateY(130%); transition: transform 0.3s ease;
+    }
+    #info-card.visible { transform: translateY(0); }
+    #card-meta { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #2563eb; margin-bottom: 4px; }
+    #card-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    #card-desc { font-size: 14px; line-height: 1.5; color: #334155; margin-bottom: 14px; }
+    #close-card {
+      background: #0f172a; color: #fff; border: none; padding: 10px 16px;
+      border-radius: 10px; font-size: 14px; font-weight: 600; width: 100%; cursor: pointer;
+    }
+
+    /* Manual Sculpture Picker Drawer (Sunlight / Outdoor Backup) */
+    #picker-modal {
+      position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.7);
+      display: none; align-items: flex-end; padding: 16px;
+    }
+    #picker-modal.open { display: flex; }
+    .picker-sheet {
+      background: #fff; width: 100%; border-radius: 20px; padding: 20px;
+    }
+    .picker-item {
+      width: 100%; text-align: left; padding: 12px; margin-top: 8px;
+      border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+  </style>
 </head>
-
 <body>
 
-	<div class="app-layout mdl-layout mdl-js-layout">
+  <div id="ar-container"></div>
 
-		<main class="mdl-layout__content">
+  <!-- Top HUD -->
+  <div id="hud-top">
+    <div class="pill" id="status-pill">Point camera at plaque</div>
+    <button id="fallback-btn">All Sculptures</button>
+  </div>
 
-			
-			<h3 id="title">Web Light Bulb</h3>
-			
+  <!-- Sculpture Info Card -->
+  <div id="info-card">
+    <div id="card-meta">Artist • Year</div>
+    <div id="card-title">Sculpture Title</div>
+    <div id="card-desc">Description goes here.</div>
+    <button id="close-card">Close</button>
+  </div>
 
-			<button onclick="connect()" class="connect-button mdl-button mdl-js-button mdl-button--raised mdl-button--colored">
-                <i class="material-icons">bluetooth</i> Connect
-            </button>
+  <!-- Manual Picker Backup -->
+  <div id="picker-modal">
+    <div class="picker-sheet">
+      <h3 style="margin-bottom: 6px;">Select a Sculpture</h3>
+      <p style="font-size: 13px; color: #64748b; margin-bottom: 8px;">Having trouble scanning in bright sun? Pick one below:</p>
+      <div id="picker-list"></div>
+      <button id="close-picker" style="margin-top: 12px; width: 100%; padding: 10px; border: none; background: #e2e8f0; border-radius: 10px; font-weight: 600;">Cancel</button>
+    </div>
+  </div>
 
-			<div class="power-button hidden">
-				<button onclick="turnOnOff()" class="mdl-button mdl-js-button mdl-button--fab mdl-button--raised mdl-js-ripple-effect on-off">
-                    <i class="material-icons">lightbulb_outline</i>
-                </button>
-			</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { MindARThree } from 'mindar-image-three';
 
-            <div class="wheel hidden" id="wheelPicker"></div>
+    // 1. SCULPTURE DATABASE (Match array index 0, 1, 2... to targets.mind order)
+    const SCULPTURES = [
+      {
+        title: "The Sun Arch",
+        artist: "Maya Lin",
+        year: "2018",
+        description: "Cast in weathered bronze, this arch aligns with the summer solstice sunrise across the park's central meadow."
+      },
+      {
+        title: "Wind Spire",
+        artist: "Alexander Calder",
+        year: "1974",
+        description: "Kinetic steel plates balance on precision bearings, shifting silhouette with every breeze."
+      }
+    ];
 
-			<div id="values"></div>
-			
-		</main>
-	</div>
+    // 2. INITIALIZE MINDAR
+    // Replace imageTargetSrc with './targets.mind' once students compile their own targets!
+    const mindarThree = new MindARThree({
+      container: document.querySelector("#ar-container"),
+      imageTargetSrc: "https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind",
+      uiScanning: "no",
+      uiLoading: "no"
+    });
 
-	<script src="//cdnjs.cloudflare.com/ajax/libs/annyang/2.4.0/annyang.min.js"></script>
-	<script src="bulb.js"></script>
+    const { renderer, scene, camera } = mindarThree;
+
+    // Basic Lighting for 3D Objects
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xbbbbff, 1.5);
+    scene.add(hemiLight);
+
+    // 3. ADD 3D CONTENT & TARGET EVENTS FOR EACH SCULPTURE
+    SCULPTURES.forEach((sculpture, index) => {
+      const anchor = mindarThree.addAnchor(index);
+
+      // Placeholder 3D floating marker (Students can replace this with GLTFLoader for .glb models)
+      const geometry = new THREE.OctahedronGeometry(0.18, 0);
+      const material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3, metalness: 0.2 });
+      const marker = new THREE.Mesh(geometry, material);
+      marker.position.set(0, 0.35, 0.1);
+      anchor.group.add(marker);
+
+      // Rotate marker gently each frame
+      marker.userData.animate = () => { marker.rotation.y += 0.02; };
+
+      anchor.onTargetFound = () => {
+        document.getElementById("status-pill").textContent = `Found: ${sculpture.title}`;
+        showCard(sculpture);
+      };
+
+      anchor.onTargetLost = () => {
+        document.getElementById("status-pill").textContent = "Point camera at plaque";
+      };
+    });
+
+    // 4. UI CONTROLS & FALLBACK PICKER
+    const infoCard = document.getElementById("info-card");
+    const pickerModal = document.getElementById("picker-modal");
+    const pickerList = document.getElementById("picker-list");
+
+    function showCard(item) {
+      document.getElementById("card-meta").textContent = `${item.artist} • ${item.year}`;
+      document.getElementById("card-title").textContent = item.title;
+      document.getElementById("card-desc").textContent = item.description;
+      infoCard.classList.add("visible");
+    }
+
+    SCULPTURES.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.className = "picker-item";
+      btn.textContent = `${item.title} — ${item.artist}`;
+      btn.onclick = () => {
+        pickerModal.classList.remove("open");
+        showCard(item);
+      };
+      pickerList.appendChild(btn);
+    });
+
+    document.getElementById("close-card").onclick = () => infoCard.classList.remove("visible");
+    document.getElementById("fallback-btn").onclick = () => pickerModal.classList.add("open");
+    document.getElementById("close-picker").onclick = () => pickerModal.classList.remove("open");
+
+    // 5. START AR ENGINE
+    const start = async () => {
+      try {
+        await mindarThree.start();
+        renderer.setAnimationLoop(() => {
+          scene.traverse((obj) => {
+            if (obj.userData.animate) obj.userData.animate();
+          });
+          renderer.render(scene, camera);
+        });
+      } catch (err) {
+        document.getElementById("status-pill").textContent = "Camera blocked — use All Sculptures";
+        console.error(err);
+      }
+    };
+
+    start();
+  </script>
 </body>
-
 </html>

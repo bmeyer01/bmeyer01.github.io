@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Park Sculpture AR Guide</title>
+  <title>Office Holiday Tree AR</title>
 
-  <!-- Import Map for Three.js and MindAR (No build tools required) -->
   <script type="importmap">
   {
     "imports": {
@@ -18,45 +17,49 @@
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #000; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0b1320; }
 
-    /* Fullscreen AR Container */
     #ar-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
-    /* Top Status HUD */
+    /* Top HUD */
     #hud-top {
       position: fixed; top: 16px; left: 16px; right: 16px; z-index: 10;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .pill {
-      background: rgba(15, 23, 42, 0.78); color: #fff; backdrop-filter: blur(8px);
-      padding: 10px 14px; border-radius: 999px; font-size: 14px; font-weight: 500;
-      border: 1px solid rgba(255,255,255,0.15);
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.82); color: #fff; backdrop-filter: blur(8px);
+      padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.16);
     }
+    .pill img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }
+
     #fallback-btn {
       background: #ffffff; color: #0f172a; border: none; padding: 10px 14px;
       border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
 
-    /* Bottom Info Card (Customize with Figma styling!) */
+    /* Bottom Info Card */
     #info-card {
       position: fixed; left: 16px; right: 16px; bottom: 20px; z-index: 20;
       background: rgba(255, 255, 255, 0.96); color: #0f172a;
-      border-radius: 20px; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
-      transform: translateY(130%); transition: transform 0.3s ease;
+      border-radius: 20px; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+      transform: translateY(135%); transition: transform 0.3s ease;
     }
     #info-card.visible { transform: translateY(0); }
-    #card-meta { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #2563eb; margin-bottom: 4px; }
-    #card-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .card-header img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; border: 1px solid #e2e8f0; }
+    #card-meta { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #15803d; }
+    #card-title { font-size: 20px; font-weight: 700; }
     #card-desc { font-size: 14px; line-height: 1.5; color: #334155; margin-bottom: 14px; }
     #close-card {
-      background: #0f172a; color: #fff; border: none; padding: 10px 16px;
+      background: #0f172a; color: #fff; border: none; padding: 11px 16px;
       border-radius: 10px; font-size: 14px; font-weight: 600; width: 100%; cursor: pointer;
     }
 
-    /* Manual Sculpture Picker Drawer (Sunlight / Outdoor Backup) */
+    /* Manual Preview Sheet (Great for testing inside an office!) */
     #picker-modal {
-      position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.7);
+      position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.72);
       display: none; align-items: flex-end; padding: 16px;
     }
     #picker-modal.open { display: flex; }
@@ -64,10 +67,12 @@
       background: #fff; width: 100%; border-radius: 20px; padding: 20px;
     }
     .picker-item {
-      width: 100%; text-align: left; padding: 12px; margin-top: 8px;
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      text-align: left; padding: 12px; margin-top: 10px;
       border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
       font-size: 15px; font-weight: 600; cursor: pointer;
     }
+    .picker-item img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
   </style>
 </head>
 <body>
@@ -76,24 +81,35 @@
 
   <!-- Top HUD -->
   <div id="hud-top">
-    <div class="pill" id="status-pill">Point camera at plaque</div>
-    <button id="fallback-btn">All Sculptures</button>
+    <div class="pill">
+      <img src="./assets/icon.png" alt="Holiday Tree Icon" />
+      <span id="status-pill">Point camera at target</span>
+    </div>
+    <button id="fallback-btn">Show Tree</button>
   </div>
 
-  <!-- Sculpture Info Card -->
+  <!-- Info Card -->
   <div id="info-card">
-    <div id="card-meta">Artist • Year</div>
-    <div id="card-title">Sculpture Title</div>
-    <div id="card-desc">Description goes here.</div>
+    <div class="card-header">
+      <img src="./assets/icon.png" alt="Holiday Tree Icon" />
+      <div>
+        <div id="card-meta">Office Edition • 2026</div>
+        <div id="card-title">Holiday Tree</div>
+      </div>
+    </div>
+    <div id="card-desc">A festive 3D holiday tree brought into the office via WebAR.</div>
     <button id="close-card">Close</button>
   </div>
 
-  <!-- Manual Picker Backup -->
+  <!-- Manual Trigger Modal -->
   <div id="picker-modal">
     <div class="picker-sheet">
-      <h3 style="margin-bottom: 6px;">Select a Sculpture</h3>
-      <p style="font-size: 13px; color: #64748b; margin-bottom: 8px;">Having trouble scanning in bright sun? Pick one below:</p>
-      <div id="picker-list"></div>
+      <h3 style="margin-bottom: 6px;">Office AR Controls</h3>
+      <p style="font-size: 13px; color: #64748b;">Open the Holiday Tree card directly if office lighting makes target tracking tricky:</p>
+      <button class="picker-item" id="open-tree-from-picker">
+        <img src="./assets/icon.png" alt="Holiday Tree Icon" />
+        <span>Open Holiday Tree Card</span>
+      </button>
       <button id="close-picker" style="margin-top: 12px; width: 100%; padding: 10px; border: none; background: #e2e8f0; border-radius: 10px; font-weight: 600;">Cancel</button>
     </div>
   </div>
@@ -103,89 +119,105 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { MindARThree } from 'mindar-image-three';
 
-    // 1. SCULPTURE DATABASE (Match array index 0, 1, 2... to targets.mind order)
-    const SCULPTURES = [
-      {
-        title: "The Sun Arch",
-        artist: "Maya Lin",
-        year: "2018",
-        description: "Cast in weathered bronze, this arch aligns with the summer solstice sunrise across the park's central meadow."
-      },
-      {
-        title: "Wind Spire",
-        artist: "Alexander Calder",
-        year: "1974",
-        description: "Kinetic steel plates balance on precision bearings, shifting silhouette with every breeze."
-      }
-    ];
+    const TREE_INFO = {
+      title: "Holiday Tree",
+      meta: "Office Edition • 2026",
+      description: "A festive 3D holiday tree brought into the office via WebAR."
+    };
 
-    // 2. INITIALIZE MINDAR
-    // Replace imageTargetSrc with './targets.mind' once students compile their own targets!
+    // 1. INITIALIZE MINDAR USING YOUR LOCAL targets.mind FILE
     const mindarThree = new MindARThree({
       container: document.querySelector("#ar-container"),
-      imageTargetSrc: "https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind",
+      imageTargetSrc: "./targets.mind",
       uiScanning: "no",
       uiLoading: "no"
     });
 
     const { renderer, scene, camera } = mindarThree;
 
-    // Basic Lighting for 3D Objects
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xbbbbff, 1.5);
+    // 2. LIGHTING FOR YOUR OFFICE SCENE
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x475569, 1.8);
     scene.add(hemiLight);
 
-    // 3. ADD 3D CONTENT & TARGET EVENTS FOR EACH SCULPTURE
-    SCULPTURES.forEach((sculpture, index) => {
-      const anchor = mindarThree.addAnchor(index);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    dirLight.position.set(1, 2, 2);
+    scene.add(dirLight);
 
-      // Placeholder 3D floating marker (Students can replace this with GLTFLoader for .glb models)
-      const geometry = new THREE.OctahedronGeometry(0.18, 0);
-      const material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3, metalness: 0.2 });
-      const marker = new THREE.Mesh(geometry, material);
-      marker.position.set(0, 0.35, 0.1);
-      anchor.group.add(marker);
+    // 3. ATTACH HOLIDAY TREE MODEL TO TARGET 0
+    const anchor = mindarThree.addAnchor(0);
+    const treeGroup = new THREE.Group();
+    anchor.group.add(treeGroup);
 
-      // Rotate marker gently each frame
-      marker.userData.animate = () => { marker.rotation.y += 0.02; };
+    const loader = new GLTFLoader();
+    loader.load(
+      "./assets/model.glb",
+      (gltf) => {
+        const treeModel = gltf.scene;
 
-      anchor.onTargetFound = () => {
-        document.getElementById("status-pill").textContent = `Found: ${sculpture.title}`;
-        showCard(sculpture);
-      };
+        // Auto-normalize size so a large or tiny Blender export fits nicely over the target
+        const box = new THREE.Box3().setFromObject(treeModel);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const scaleFactor = 0.5 / maxDim;
+        treeModel.scale.setScalar(scaleFactor);
 
-      anchor.onTargetLost = () => {
-        document.getElementById("status-pill").textContent = "Point camera at plaque";
-      };
-    });
+        // Re-center horizontally and place bottom near y = 0
+        const scaledBox = new THREE.Box3().setFromObject(treeModel);
+        const center = new THREE.Vector3();
+        scaledBox.getCenter(center);
+        treeModel.position.set(-center.x, -scaledBox.min.y, -center.z);
 
-    // 4. UI CONTROLS & FALLBACK PICKER
+        treeGroup.add(treeModel);
+        treeGroup.userData.animate = () => {
+          treeGroup.rotation.y += 0.01;
+        };
+      },
+      undefined,
+      (error) => {
+        console.warn("Could not load ./assets/model.glb, showing fallback cone:", error);
+        const fallbackCone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.22, 0.55, 16),
+          new THREE.MeshStandardMaterial({ color: 0x16a34a })
+        );
+        fallbackCone.position.set(0, 0.28, 0.05);
+        treeGroup.add(fallbackCone);
+        treeGroup.userData.animate = () => {
+          fallbackCone.rotation.y += 0.015;
+        };
+      }
+    );
+
+    // 4. TARGET EVENTS & UI
+    const statusPill = document.getElementById("status-pill");
     const infoCard = document.getElementById("info-card");
     const pickerModal = document.getElementById("picker-modal");
-    const pickerList = document.getElementById("picker-list");
 
-    function showCard(item) {
-      document.getElementById("card-meta").textContent = `${item.artist} • ${item.year}`;
-      document.getElementById("card-title").textContent = item.title;
-      document.getElementById("card-desc").textContent = item.description;
+    function showTreeCard() {
+      document.getElementById("card-meta").textContent = TREE_INFO.meta;
+      document.getElementById("card-title").textContent = TREE_INFO.title;
+      document.getElementById("card-desc").textContent = TREE_INFO.description;
       infoCard.classList.add("visible");
     }
 
-    SCULPTURES.forEach((item) => {
-      const btn = document.createElement("button");
-      btn.className = "picker-item";
-      btn.textContent = `${item.title} — ${item.artist}`;
-      btn.onclick = () => {
-        pickerModal.classList.remove("open");
-        showCard(item);
-      };
-      pickerList.appendChild(btn);
-    });
+    anchor.onTargetFound = () => {
+      statusPill.textContent = "Holiday Tree found!";
+      showTreeCard();
+    };
+
+    anchor.onTargetLost = () => {
+      statusPill.textContent = "Point camera at target";
+    };
 
     document.getElementById("close-card").onclick = () => infoCard.classList.remove("visible");
     document.getElementById("fallback-btn").onclick = () => pickerModal.classList.add("open");
     document.getElementById("close-picker").onclick = () => pickerModal.classList.remove("open");
+    document.getElementById("open-tree-from-picker").onclick = () => {
+      pickerModal.classList.remove("open");
+      showTreeCard();
+    };
 
-    // 5. START AR ENGINE
+    // 5. START AR LOOP
     const start = async () => {
       try {
         await mindarThree.start();
@@ -196,7 +228,7 @@
           renderer.render(scene, camera);
         });
       } catch (err) {
-        document.getElementById("status-pill").textContent = "Camera blocked — use All Sculptures";
+        statusPill.textContent = "Camera unavailable — tap Show Tree";
         console.error(err);
       }
     };
